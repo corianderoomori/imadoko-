@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>いまどこ</title>
+<meta name="apple-mobile-web-app-title" content="いまどこ">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
@@ -91,6 +95,16 @@ input:focus,textarea:focus{outline:2px solid var(--accent)}
 .share-box{display:flex;gap:8px;margin-top:8px}
 .share-box input{font-size:13px}
 .line{background:#06c755;color:#fff;box-shadow:none}
+.ctarow{display:flex;gap:10px;margin-top:12px}.ctarow .cta{margin-top:0;flex:1}
+.ext{flex:none;height:56px;padding:0 16px;border-radius:16px;background:var(--soft);font-weight:800;font-size:15px}
+.qn{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.qn button{min-height:36px;padding:0 12px;border-radius:99px;background:var(--soft);font-size:13px;font-weight:700;color:var(--sub)}
+.ph{display:flex;gap:14px;align-items:center;margin:6px 0 4px}.ph .av{width:56px;height:56px;font-size:22px}
+.ph b{display:block;font-size:20px;line-height:1.3}.ph span.st{font-size:13px;color:var(--sub)}
+.pbig{font-size:22px;font-weight:800;margin:14px 0 2px;line-height:1.3}
+.pnote{background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;overflow-wrap:anywhere}
+.pact{display:grid;gap:10px;margin-top:18px}.pact a,.pact button{height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;text-decoration:none}
+.pact .nav{background:var(--go);color:#fff}.pact .join{background:var(--accent);color:#fff}.pact .plain{background:var(--soft);color:var(--ink)}
+.left{color:var(--accent);font-weight:700}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -108,7 +122,7 @@ input:focus,textarea:focus{outline:2px solid var(--accent)}
   <div class="handle"></div>
   <h2>みんなのいま <small id="clock"></small></h2>
   <div class="list" id="list"></div>
-  <button class="cta" id="btnCheck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>いまここにいるよ</span></button>
+  <div class="ctarow"><button class="ext" id="btnExtend" hidden>＋30分</button><button class="cta" id="btnCheck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>いまここにいるよ</span></button></div>
 </section>
 
 <!-- 初回：名前 -->
@@ -138,6 +152,7 @@ input:focus,textarea:focus{outline:2px solid var(--accent)}
   <div class="chips" id="postGroups"></div>
   <label for="inNote">ひとこと</label>
   <textarea id="inNote" maxlength="60" placeholder="例：砂場セットあるよ、おいでー"></textarea>
+  <div class="qn" id="qn"><button type="button">合流歓迎！</button><button type="button">砂場セットあるよ</button><button type="button">おやつあるよ</button><button type="button">そろそろ帰るかも</button><button type="button">もうすぐ着く</button></div>
   <div class="row2"><button class="ghost" id="btnCancel">やめる</button><button class="cta" id="btnPost">地図にのせる</button></div>
   <p class="note-s">設定した時間が過ぎると自動で地図から消えます。位置は「いまここ」を押したときだけ送られ、ずっと追跡されることはありません。</p>
 </div></div>
@@ -151,6 +166,21 @@ input:focus,textarea:focus{outline:2px solid var(--accent)}
   <a class="cta line" id="btnLine" href="#" target="_blank" rel="noopener" style="text-decoration:none">LINEで送る</a>
   <button class="ghost" id="btnRename" style="width:100%;margin-top:10px;height:48px">自分の名前・色を変える</button>
   <button class="ghost" id="btnCloseShare" style="width:100%;margin-top:10px;height:48px">閉じる</button>
+</div></div>
+
+<!-- 人の詳細 -->
+<div class="scrim" id="mPerson" hidden><div class="modal">
+  <div class="handle"></div>
+  <div class="ph" id="pHead"></div>
+  <div class="pbig" id="pPlace"></div>
+  <div class="mt" id="pTime" style="color:var(--sub);font-size:14px"></div>
+  <div class="pnote" id="pNote" hidden></div>
+  <div class="pact">
+    <a class="nav" id="pNav" href="#" target="_blank" rel="noopener">ここまでの道案内（Googleマップ）</a>
+    <button class="join" id="pJoin">合流する（向かってるで知らせる）</button>
+    <button class="plain" id="pExtend" hidden>30分のばす</button>
+    <button class="plain" id="pClose">閉じる</button>
+  </div>
 </div></div>
 
 <!-- グループ -->
@@ -198,6 +228,7 @@ const toast=t=>{const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeo
 const hm=t=>{const d=new Date(t);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'たった今':m<60?m+'分前':Math.floor(m/60)+'時間前'};
 const km=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const leftTxt=u=>{const m=Math.max(0,Math.round((u-Date.now())/6e4));return m<60?'あと'+m+'分':'あと'+Math.floor(m/60)+'時間'+(m%60?m%60+'分':'')};
 const fmtD=d=>d<1?Math.round(d*1000/10)*10+'m':d.toFixed(1)+'km';
 
 /* グループ（URLの #以降） */
@@ -230,10 +261,10 @@ function render(){
   const live=rows.filter(r=>r.until>now&&isFinite(r.lat)&&isFinite(r.lng)).sort((a,b)=>(a.status===b.status?b.at-a.at:a.status==='here'?-1:1));
   $('#cnt').textContent=live.length?live.length+'人がおでかけ中':'';
   const mine=live.find(r=>r.id===myId);
-  const btn=$('#btnCheck');btn.classList.toggle('on',!!mine);btn.querySelector('span').textContent=mine?'帰ったよ（地図から消す）':'いまここにいるよ';
+  const btn=$('#btnCheck');btn.classList.toggle('on',!!mine);$('#btnExtend').hidden=!mine;btn.querySelector('span').textContent=mine?'帰ったよ（地図から消す）':'いまここにいるよ';
   $('#list').innerHTML=live.length?live.map(r=>{
     const d=myPos&&r.id!==myId?fmtD(km(myPos,r)):'';
-    return `<button class="it" data-id="${esc(r.id)}">${avatar(r)}<span style="flex:1;min-width:0"><b>${esc(r.name||'だれか')}${r.id===myId?'（自分）':''}</b><span class="pl" style="display:block">${r.status==='go'?'→ ':''}${esc(r.place||'場所名なし')}${r.note?'・'+esc(r.note):''}</span><span class="mt">${esc(ago(r.at))}・${esc(hm(r.until))}まで</span></span><span class="r">${d?`<strong>${esc(d)}</strong>`:''}${r.status==='go'?'向かってる':'いる'}</span></button>`}).join('')
+    return `<button class="it" data-id="${esc(r.id)}">${avatar(r)}<span style="flex:1;min-width:0"><b>${esc(r.name||'だれか')}${r.id===myId?'（自分）':''}</b><span class="pl" style="display:block">${r.status==='go'?'→ ':''}${esc(r.place||'場所名なし')}${r.note?'・'+esc(r.note):''}</span><span class="mt">${esc(ago(r.at))}・<span class="${r.until-Date.now()<15*6e4?'left':''}">${esc(leftTxt(r.until))}</span></span></span><span class="r">${d?`<strong>${esc(d)}</strong>`:''}${r.status==='go'?'向かってる':'いる'}</span></button>`}).join('')
    :'<div class="empty"><b>いまは誰もいないみたい</b>出かけたら「いまここにいるよ」を押してね</div>';
   // markers
   const seen=new Set();
@@ -243,7 +274,7 @@ function render(){
   for(const r of live){seen.add(r.id);
     const html=`<div class="mk${r.status==='go'?' go':''}" style="background:${COLORS.includes(r.color)?r.color:COLORS[0]}"><span>${esc((r.name||'?').charAt(0))}</span></div>`;
     const icon=L.divIcon({html,className:'',iconSize:[46,46],iconAnchor:[23,46]});
-    if(markers[r.id]){markers[r.id].setLatLng([r._lat,r._lng]).setIcon(icon)}else{markers[r.id]=L.marker([r._lat,r._lng],{icon}).addTo(map).on('click',()=>focus(r.id))}
+    if(markers[r.id]){markers[r.id].setLatLng([r._lat,r._lng]).setIcon(icon)}else{markers[r.id]=L.marker([r._lat,r._lng],{icon}).addTo(map).on('click',()=>{focus(r.id);openPerson(r.id)})}
     markers[r.id].bindTooltip(`${esc(r.name)}｜${esc(r.place||'')}`,{direction:'top',offset:[0,-46]});
   }
   for(const id in markers)if(!seen.has(id)){map.removeLayer(markers[id]);delete markers[id]}
@@ -254,11 +285,29 @@ let fitted=false;
 function fit(live){const pts=live.map(r=>[r.lat,r.lng]);if(myPos)pts.push([myPos.lat,myPos.lng]);
   map.fitBounds(pts,{paddingTopLeft:[40,110],paddingBottomRight:[40,$('#sheet').offsetHeight+30],maxZoom:16})}
 function focus(id){const r=rows.find(x=>x.id===id);if(r)map.flyTo([r.lat,r.lng],17,{duration:.6})}
-$('#list').addEventListener('click',e=>{const b=e.target.closest('.it');if(b)focus(b.dataset.id)});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('.it');if(b){focus(b.dataset.id);openPerson(b.dataset.id)}});
+let personId=null;
+function openPerson(id){const r=rows.find(x=>x.id===id);if(!r)return;personId=id;const mine=id===myId;
+  $('#pHead').innerHTML=`${avatar(r)}<span><b>${esc(r.name||'だれか')}${mine?'（自分）':''}</b><span class="st">${r.status==='go'?'向かってる':'ここにいる'}</span></span>`;
+  $('#pPlace').textContent=(r.status==='go'?'→ ':'')+(r.place||'場所名なし');
+  const d=myPos&&!mine?'・ここから'+fmtD(km(myPos,r)):'';
+  $('#pTime').textContent=ago(r.at)+'に更新・'+hm(r.until)+'まで（'+leftTxt(r.until)+'）'+d;
+  $('#pNote').hidden=!r.note;$('#pNote').textContent=r.note||'';
+  $('#pNav').href=`https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}&travelmode=walking`;
+  $('#pNav').hidden=mine;$('#pJoin').hidden=mine;$('#pExtend').hidden=!mine;
+  $('#mPerson').hidden=false}
+$('#pClose').onclick=()=>$('#mPerson').hidden=true;
+$('#pJoin').onclick=()=>{const r=rows.find(x=>x.id===personId);$('#mPerson').hidden=true;if(r)openCheck({place:r.place,status:'go',dest:{lat:r.lat,lng:r.lng},note:'いまから行くね！'})};
+async function extend(){const mine=rows.find(r=>r.id===myId&&r.until>Date.now());if(!mine)return;
+  try{await backend.save({...mine,until:mine.until+30*6e4},[room]);toast('30分のばしました（'+hm(mine.until+30*6e4)+'まで）')}catch(e){toast('のばせませんでした')}}
+$('#pExtend').onclick=()=>{$('#mPerson').hidden=true;extend()};
+$('#btnExtend').onclick=extend;
+$('#qn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=$('#inNote');t.value=(t.value?t.value+' ':'')+b.textContent;t.value=t.value.slice(0,60)});
 
 /* セグメント */
 const seg=id=>{const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});return()=>el.querySelector('[aria-pressed=true]').dataset.v};
 const getSt=seg('#segSt'),getDur=seg('#segDur');
+const setSeg=(id,v)=>$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===v));
 const untilFrom=v=>{const n=new Date();if(v==='eve'){const t=new Date(n);t.setHours(17,0,0,0);return t>n?+t:+n+18e5}return +n+v*6e4};
 
 /* 名前 */
@@ -282,12 +331,18 @@ $('#btnCheck').onclick=async()=>{
   if(!me){openHello();return}
   const mine=rows.find(r=>r.id===myId&&r.until>Date.now());
   if(mine){await backend.removeAll();toast('おつかれさま！地図から消しました');return}
-  pending=null;$('#locBox').className='loc';$('#locTxt').textContent='現在地を確認しています…';$('#inNote').value='';
-  $('#inPlace').value=ls.get('imadoko-lastplace')||'';renderPostGroups();$('#mCheck').hidden=false;
-  try{const p=await locate();pending=p;showMe(p);$('#locBox').className='loc ok';$('#locTxt').textContent=`現在地OK（誤差 約${Math.round(p.acc)}m）`;map.setView([p.lat,p.lng],16);
-    const nm=await placeName(p);if(nm&&!$('#inPlace').matches(':focus'))$('#inPlace').value=nm;}
-  catch(e){$('#locBox').className='loc ng';$('#locTxt').textContent='現在地が取れませんでした。位置情報の許可を確認してね（地図の中心を使います）';const c=map.getCenter();pending={lat:c.lat,lng:c.lng}}
+  openCheck({});
 };
+async function openCheck(o){
+  if(!me){openHello();return}
+  pending=null;$('#locBox').className='loc';$('#inNote').value=o.note||'';setSeg('#segSt',o.status||'here');
+  $('#inPlace').value=o.place??'';renderPostGroups();$('#mCheck').hidden=false;
+  if(o.dest){pending=o.dest;$('#locBox').className='loc ok';$('#locTxt').textContent='行き先：'+(o.place||'友達のいる場所');return}
+  $('#locTxt').textContent='現在地を確認しています…';
+  try{const p=await locate();pending=p;showMe(p);$('#locBox').className='loc ok';$('#locTxt').textContent=`現在地OK（誤差 約${Math.round(p.acc)}m）`;map.setView([p.lat,p.lng],16);
+    const nm=await placeName(p);if(!$('#inPlace').matches(':focus')&&!$('#inPlace').value)$('#inPlace').value=nm||ls.get('imadoko-lastplace')||'';}
+  catch(e){$('#locBox').className='loc ng';$('#locTxt').textContent='現在地が取れませんでした。位置情報の許可を確認してね（地図の中心を使います）';const c=map.getCenter();pending={lat:c.lat,lng:c.lng};if(!$('#inPlace').value)$('#inPlace').value=ls.get('imadoko-lastplace')||''}
+}
 $('#btnCancel').onclick=()=>$('#mCheck').hidden=true;
 $('#btnPost').onclick=async()=>{
   if(!pending){toast('現在地を確認中です');return}
