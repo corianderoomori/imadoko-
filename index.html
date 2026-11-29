@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>いまどこ</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2330;--sub:#6b7280;--line:#eceef2;--bg:#fff;--soft:#f5f6f8;--accent:#ff5a3c;--accent2:#ffe3dc;--go:#2b7cff;--r:22px;
+--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#e9ecef;color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif}
+#map{position:fixed;inset:0;z-index:0}
+.leaflet-control-attribution{font-size:10px;margin-bottom:calc(var(--sheet,200px) + 4px)!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+/* top bar */
+.bar{position:fixed;left:12px;right:12px;top:calc(12px + var(--safe-t));z-index:5;display:flex;gap:8px;align-items:center}
+.pill{height:44px;padding:0 16px;border-radius:99px;background:#fff;box-shadow:0 4px 16px rgba(20,30,50,.12);display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}
+.pill small{font-weight:500;color:var(--sub);font-size:13px}
+.grow{flex:1}
+.ic{width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 4px 16px rgba(20,30,50,.12);display:grid;place-items:center}
+.ic svg{width:22px;height:22px}
+/* sheet */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-radius:var(--r) var(--r) 0 0;box-shadow:0 -6px 30px rgba(20,30,50,.14);padding:8px 16px calc(16px + var(--safe-b));max-height:62vh;display:flex;flex-direction:column}
+.handle{width:40px;height:5px;border-radius:9px;background:#dfe2e7;margin:0 auto 10px}
+.sheet h2{font-size:17px;margin:0 2px 8px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline}
+.sheet h2 small{font-size:13px;color:var(--sub);font-weight:500}
+.list{overflow-y:auto;margin:0 -16px;padding:0 16px;flex:1}
+.it{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.it:last-child{border-bottom:0}
+.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;position:relative}
+.av.go::after{content:"";position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;border-radius:50%;background:var(--go);border:2px solid #fff}
+.it b{display:block;font-size:16px;line-height:1.3}
+.it .pl{font-size:14px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .mt{font-size:12px;color:var(--sub)}
+.it .r{margin-left:auto;text-align:right;flex:none;font-size:13px;color:var(--sub)}
+.it .r strong{display:block;color:var(--ink);font-size:15px}
+.empty{padding:14px 2px 6px;color:var(--sub);font-size:14px}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
+.cta{margin-top:12px;height:56px;border-radius:16px;background:var(--accent);color:#fff;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(255,90,60,.35);width:100%}
+.cta.on{background:#fff;color:var(--accent);border:2px solid var(--accent);box-shadow:none}
+.cta svg{width:20px;height:20px}
+/* markers */
+.mk{width:46px;height:46px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:3px solid #fff;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+.mk span{transform:rotate(45deg);color:#fff;font-weight:800;font-size:17px;font-family:"M PLUS Rounded 1c",sans-serif}
+.mk.go{opacity:.75;border-style:dashed}
+.me-dot{width:18px;height:18px;border-radius:50%;background:var(--go);border:3px solid #fff;box-shadow:0 0 0 8px rgba(43,124,255,.18)}
+/* modal */
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(15,20,30,.38);display:flex;align-items:flex-end}
+.modal{background:#fff;width:100%;border-radius:var(--r) var(--r) 0 0;padding:10px 18px calc(18px + var(--safe-b));max-height:92vh;overflow-y:auto;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.modal{animation:none}}
+.modal h3{font-size:22px;margin:4px 0 4px;font-weight:800}
+.modal p.d{margin:0 0 8px;color:var(--sub);font-size:14px}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:0;background:var(--soft);color:var(--ink)}
+textarea{min-height:64px;resize:none}
+input:focus,textarea:focus{outline:2px solid var(--accent)}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;height:44px;border-radius:11px;font-weight:700;font-size:15px;color:var(--sub)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.colors{display:flex;gap:10px;flex-wrap:wrap}
+.colors button{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.colors button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.loc{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:14px;padding:12px 14px;font-size:14px}
+.loc .dot{flex:none;width:10px;height:10px;border-radius:50%;background:#c4c8cf}
+.loc.ok .dot{background:#22c55e}.loc.ng .dot{background:var(--accent)}
+.row2{display:flex;gap:10px;margin-top:18px}
+.ghost{flex:none;height:56px;padding:0 18px;border-radius:16px;background:var(--soft);font-weight:700}
+.row2 .cta{margin-top:0;flex:1}
+.note-s{font-size:12px;color:var(--sub);margin-top:12px}
+.toast{position:fixed;left:50%;top:calc(70px + var(--safe-t));transform:translateX(-50%);z-index:30;background:var(--ink);color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.2);white-space:nowrap}
+.demo{position:fixed;left:50%;top:calc(64px + var(--safe-t));transform:translateX(-50%);z-index:4;background:#fff8d6;color:#6b5200;font-size:12px;padding:4px 12px;border-radius:99px;font-weight:700}
+.share-box{display:flex;gap:8px;margin-top:8px}
+.share-box input{font-size:13px}
+.line{background:#06c755;color:#fff;box-shadow:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="map" aria-label="地図"></div>
+
+<div class="bar">
+  <div class="pill grow" id="roomPill"><span id="roomName">いまどこ</span><small id="cnt"></small></div>
+  <button class="ic" id="btnMe" aria-label="自分の位置へ"><svg viewBox="0 0 24 24" fill="none" stroke="#1d2330" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  <button class="ic" id="btnShare" aria-label="友達を招待"><svg viewBox="0 0 24 24" fill="none" stroke="#1d2330" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M18 8v6M15 11h6"/></svg></button>
+</div>
+<div class="demo" id="demoTag" hidden>サンプル表示中（設定前）</div>
+
+<section class="sheet" id="sheet">
+  <div class="handle"></div>
+  <h2>みんなのいま <small id="clock"></small></h2>
+  <div class="list" id="list"></div>
+  <button class="cta" id="btnCheck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>いまここにいるよ</span></button>
+</section>
+
+<!-- 初回：名前 -->
+<div class="scrim" id="mHello" hidden><div class="modal">
+  <div class="handle"></div>
+  <h3>はじめまして</h3>
+  <p class="d">みんなの地図に出る名前と色を決めてね</p>
+  <label for="inName">表示名</label>
+  <input id="inName" maxlength="14" placeholder="例：いちのパパ" autocomplete="off">
+  <label>色</label>
+  <div class="colors" id="colors"></div>
+  <button class="cta" id="btnHello">はじめる</button>
+</div></div>
+
+<!-- チェックイン -->
+<div class="scrim" id="mCheck" hidden><div class="modal">
+  <div class="handle"></div>
+  <h3>いまどこ？</h3>
+  <div class="loc" id="locBox"><span class="dot"></span><span id="locTxt">現在地を確認しています…</span></div>
+  <label for="inPlace">場所の名前</label>
+  <input id="inPlace" maxlength="30" placeholder="例：北浦和公園" autocomplete="off">
+  <label>いまの状態</label>
+  <div class="seg" id="segSt"><button data-v="here" aria-pressed="true">遊んでる</button><button data-v="go" aria-pressed="false">向かってる</button></div>
+  <label>いつまで</label>
+  <div class="seg" id="segDur"><button data-v="30" aria-pressed="false">30分</button><button data-v="60" aria-pressed="true">1時間</button><button data-v="120" aria-pressed="false">2時間</button><button data-v="eve" aria-pressed="false">17時</button></div>
+  <label for="inNote">ひとこと</label>
+  <textarea id="inNote" maxlength="60" placeholder="例：砂場セットあるよ、おいでー"></textarea>
+  <div class="row2"><button class="ghost" id="btnCancel">やめる</button><button class="cta" id="btnPost">地図にのせる</button></div>
+  <p class="note-s">設定した時間が過ぎると自動で地図から消えます。位置は「いまここ」を押したときだけ送られ、ずっと追跡されることはありません。</p>
+</div></div>
+
+<!-- 招待 -->
+<div class="scrim" id="mShare" hidden><div class="modal">
+  <div class="handle"></div>
+  <h3>友達を招待</h3>
+  <p class="d">このリンクを知っている人だけが、このグループの地図を見られます</p>
+  <div class="share-box"><input id="shareUrl" readonly><button class="ghost" id="btnCopy" style="height:48px">コピー</button></div>
+  <a class="cta line" id="btnLine" href="#" target="_blank" rel="noopener" style="text-decoration:none">LINEで送る</a>
+  <button class="ghost" id="btnRename" style="width:100%;margin-top:10px;height:48px">自分の名前・色を変える</button>
+  <button class="ghost" id="btnCloseShare" style="width:100%;margin-top:10px;height:48px">閉じる</button>
+</div></div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+/* ===== 設定：Firebaseの設定をここに貼る（未設定ならサンプル表示） ===== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAxza4M9s_N80AsWGlDazXT1yu-f2d9L8g",
+  authDomain: "imadoko-b5d18.firebaseapp.com",
+  projectId: "imadoko-b5d18",
+  storageBucket: "imadoko-b5d18.firebasestorage.app",
+  messagingSenderId: "582211896555",
+  appId: "1:582211896555:web:16bca027ba5f894eb2aaae"
+};
+/* 例:
+const FIREBASE_CONFIG = { apiKey:"...", authDomain:"xxx.firebaseapp.com", projectId:"xxx", appId:"..." };
+*/
+const GROUP_TITLE = "ひまわり組";
+/* ===================================================================== */
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const COLORS=['#ff5a3c','#ff9f1c','#f4c20d','#2ec27e','#00a6a6','#2b7cff','#7c5cff','#e64fa0'];
+const toast=t=>{const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2200)};
+const hm=t=>{const d=new Date(t);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'たった今':m<60?m+'分前':Math.floor(m/60)+'時間前'};
+const km=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const fmtD=d=>d<1?Math.round(d*1000/10)*10+'m':d.toFixed(1)+'km';
+
+/* グループ（URLの #以降） */
+let room=(location.hash.match(/^#([a-z0-9]{6,24})$/)||[])[1];
+if(!room){room=ls.get('imadoko-room')||Math.random().toString(36).slice(2,12);history.replaceState(null,'','#'+room)}
+ls.set('imadoko-room',room);
+$('#roomName').textContent=GROUP_TITLE;
+
+/* 地図 */
+const map=L.map('map',{zoomControl:false,attributionControl:true}).setView([35.8717,139.6457],15);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+const markers={};let meMarker=null,myPos=ls.get('imadoko-pos');
+
+/* 自分 */
+let me=ls.get('imadoko-me');let myId=null,rows=[],backend=null;
+
+function avatar(r){const n=(r.name||'?').trim().charAt(0);return `<span class="av${r.status==='go'?' go':''}" style="background:${COLORS.includes(r.color)?r.color:COLORS[0]}">${esc(n)}</span>`}
+function sheetH(){document.documentElement.style.setProperty('--sheet',$('#sheet').offsetHeight+'px')}
+
+function render(){
+  const now=Date.now();
+  $('#clock').textContent=hm(now)+' 現在';
+  const live=rows.filter(r=>r.until>now&&isFinite(r.lat)&&isFinite(r.lng)).sort((a,b)=>(a.status===b.status?b.at-a.at:a.status==='here'?-1:1));
+  $('#cnt').textContent=live.length?live.length+'家族がおでかけ中':'';
+  const mine=live.find(r=>r.id===myId);
+  const btn=$('#btnCheck');btn.classList.toggle('on',!!mine);btn.querySelector('span').textContent=mine?'帰ったよ（地図から消す）':'いまここにいるよ';
+  $('#list').innerHTML=live.length?live.map(r=>{
+    const d=myPos&&r.id!==myId?fmtD(km(myPos,r)):'';
+    return `<button class="it" data-id="${esc(r.id)}">${avatar(r)}<span style="flex:1;min-width:0"><b>${esc(r.name||'だれか')}${r.id===myId?'（自分）':''}</b><span class="pl" style="display:block">${r.status==='go'?'→ ':''}${esc(r.place||'場所名なし')}${r.note?'・'+esc(r.note):''}</span><span class="mt">${esc(ago(r.at))}・${esc(hm(r.until))}まで</span></span><span class="r">${d?`<strong>${esc(d)}</strong>`:''}${r.status==='go'?'向かってる':'遊んでる'}</span></button>`}).join('')
+   :'<div class="empty"><b>いまは誰もいないみたい</b>公園に着いたら「いまここにいるよ」を押してね</div>';
+  // markers
+  const seen=new Set();
+  // 同じ公園で重なるピンを少しずらす
+  const placed=[];
+  for(const r of live){let k=0;for(const q of placed)if(Math.abs(q[0]-r.lat)<3e-4&&Math.abs(q[1]-r.lng)<3e-4)k++;placed.push([r.lat,r.lng]);r._lat=r.lat;r._lng=r.lng+k*5e-4}
+  for(const r of live){seen.add(r.id);
+    const html=`<div class="mk${r.status==='go'?' go':''}" style="background:${COLORS.includes(r.color)?r.color:COLORS[0]}"><span>${esc((r.name||'?').charAt(0))}</span></div>`;
+    const icon=L.divIcon({html,className:'',iconSize:[46,46],iconAnchor:[23,46]});
+    if(markers[r.id]){markers[r.id].setLatLng([r._lat,r._lng]).setIcon(icon)}else{markers[r.id]=L.marker([r._lat,r._lng],{icon}).addTo(map).on('click',()=>focus(r.id))}
+    markers[r.id].bindTooltip(`${esc(r.name)}｜${esc(r.place||'')}`,{direction:'top',offset:[0,-46]});
+  }
+  for(const id in markers)if(!seen.has(id)){map.removeLayer(markers[id]);delete markers[id]}
+  sheetH();
+  if(!fitted&&live.length){fitted=true;fit(live)}
+}
+let fitted=false;
+function fit(live){const pts=live.map(r=>[r.lat,r.lng]);if(myPos)pts.push([myPos.lat,myPos.lng]);
+  map.fitBounds(pts,{paddingTopLeft:[40,110],paddingBottomRight:[40,$('#sheet').offsetHeight+30],maxZoom:16})}
+function focus(id){const r=rows.find(x=>x.id===id);if(r)map.flyTo([r.lat,r.lng],17,{duration:.6})}
+$('#list').addEventListener('click',e=>{const b=e.target.closest('.it');if(b)focus(b.dataset.id)});
+
+/* セグメント */
+const seg=id=>{const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});return()=>el.querySelector('[aria-pressed=true]').dataset.v};
+const getSt=seg('#segSt'),getDur=seg('#segDur');
+const untilFrom=v=>{const n=new Date();if(v==='eve'){const t=new Date(n);t.setHours(17,0,0,0);return t>n?+t:+n+18e5}return +n+v*6e4};
+
+/* 名前 */
+let pickColor=(me&&me.color)||COLORS[Math.floor(Math.random()*COLORS.length)];
+function openHello(){
+  $('#inName').value=me?me.name:'';
+  $('#colors').innerHTML=COLORS.map(c=>`<button style="background:${c}" data-c="${c}" aria-pressed="${c===pickColor}" aria-label="色"></button>`).join('');
+  $('#mHello').hidden=false;
+}
+$('#colors').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pickColor=b.dataset.c;$('#colors').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('#btnHello').onclick=()=>{const n=$('#inName').value.trim();if(!n){$('#inName').focus();return}me={name:n.slice(0,14),color:pickColor};ls.set('imadoko-me',me);$('#mHello').hidden=true;
+  const mine=rows.find(r=>r.id===myId&&r.until>Date.now());if(mine&&backend)backend.save({...mine,name:me.name,color:me.color});};
+
+/* 現在地 */
+let pending=null;
+function locate(){return new Promise((ok,ng)=>{if(!navigator.geolocation)return ng(new Error('none'));navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),ng,{enableHighAccuracy:true,timeout:12000,maximumAge:30000})})}
+function showMe(p){myPos={lat:p.lat,lng:p.lng};ls.set('imadoko-pos',myPos);const ic=L.divIcon({html:'<div class="me-dot"></div>',className:'',iconSize:[18,18],iconAnchor:[9,9]});if(meMarker)meMarker.setLatLng([p.lat,p.lng]);else meMarker=L.marker([p.lat,p.lng],{icon:ic,interactive:false,zIndexOffset:-100}).addTo(map)}
+async function placeName(p){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=ja&lat=${p.lat}&lon=${p.lng}`);const j=await r.json();const a=j.address||{};return a.park||a.leisure||a.playground||j.name||a.neighbourhood||a.suburb||''}catch(e){return ''}}
+
+$('#btnCheck').onclick=async()=>{
+  if(!me){openHello();return}
+  const mine=rows.find(r=>r.id===myId&&r.until>Date.now());
+  if(mine){await backend.remove();toast('おつかれさま！地図から消しました');return}
+  pending=null;$('#locBox').className='loc';$('#locTxt').textContent='現在地を確認しています…';$('#inNote').value='';
+  $('#inPlace').value=ls.get('imadoko-lastplace')||'';$('#mCheck').hidden=false;
+  try{const p=await locate();pending=p;showMe(p);$('#locBox').className='loc ok';$('#locTxt').textContent=`現在地OK（誤差 約${Math.round(p.acc)}m）`;map.setView([p.lat,p.lng],16);
+    const nm=await placeName(p);if(nm&&!$('#inPlace').matches(':focus'))$('#inPlace').value=nm;}
+  catch(e){$('#locBox').className='loc ng';$('#locTxt').textContent='現在地が取れませんでした。位置情報の許可を確認してね（地図の中心を使います）';const c=map.getCenter();pending={lat:c.lat,lng:c.lng}}
+};
+$('#btnCancel').onclick=()=>$('#mCheck').hidden=true;
+$('#btnPost').onclick=async()=>{
+  if(!pending){toast('現在地を確認中です');return}
+  const place=$('#inPlace').value.trim().slice(0,30);ls.set('imadoko-lastplace',place);
+  const data={name:me.name,color:me.color,status:getSt(),place,note:$('#inNote').value.trim().slice(0,60),lat:+pending.lat.toFixed(5),lng:+pending.lng.toFixed(5),at:Date.now(),until:untilFrom(getDur())};
+  $('#btnPost').disabled=true;
+  try{await backend.save(data);$('#mCheck').hidden=true;toast('地図にのせました！')}catch(e){toast('送れませんでした。電波を確認してね')}
+  finally{$('#btnPost').disabled=false}
+};
+$('#btnMe').onclick=async()=>{try{const p=await locate();showMe(p);map.flyTo([p.lat,p.lng],16,{duration:.6});render()}catch(e){toast('現在地が取れませんでした')}};
+
+/* 招待 */
+$('#btnShare').onclick=()=>{const u=location.href.split('#')[0]+'#'+room;$('#shareUrl').value=u;
+  $('#btnLine').href='https://line.me/R/msg/text/?'+encodeURIComponent(`公園の「いまどこ」共有だよ。ここから開いてね\n${u}`);$('#mShare').hidden=false};
+$('#btnCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#shareUrl').value);toast('コピーしました')}catch(e){$('#shareUrl').select()}};
+$('#btnCloseShare').onclick=()=>$('#mShare').hidden=true;
+$('#btnRename').onclick=()=>{$('#mShare').hidden=true;openHello()};
+for(const s of document.querySelectorAll('.scrim'))s.addEventListener('click',e=>{if(e.target===s&&s.id!=='mHello')s.hidden=true});
+
+/* バックエンド */
+async function startFirebase(){
+  const V='10.12.2';
+  const {initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+  const {getAuth,signInAnonymously,onAuthStateChanged}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
+  const {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),fs=getFirestore(app);
+  await new Promise(res=>{onAuthStateChanged(auth,u=>{if(u){myId=u.uid;res()}});signInAnonymously(auth).catch(()=>toast('接続できませんでした'))});
+  const col=collection(fs,'rooms',room,'members');
+  backend={save:d=>setDoc(doc(col,myId),d),remove:()=>deleteDoc(doc(col,myId))};
+  onSnapshot(col,s=>{rows=s.docs.map(d=>({id:d.id,...d.data()}));
+    const mine=rows.find(r=>r.id===myId);if(mine&&mine.until<Date.now())backend.remove().catch(()=>{});
+    render()},()=>toast('読み込めませんでした'));
+}
+function startDemo(){
+  $('#demoTag').hidden=false;myId='me';const n=Date.now();
+  rows=[
+    {id:'a',name:'ゆうとママ',color:'#2ec27e',status:'here',place:'北浦和公園',note:'じゃぶじゃぶ池の横にいます',lat:35.8706,lng:139.6503,at:n-12*6e4,until:n+70*6e4},
+    {id:'b',name:'さくらパパ',color:'#7c5cff',status:'here',place:'北浦和公園',note:'',lat:35.8700,lng:139.6493,at:n-30*6e4,until:n+40*6e4},
+    {id:'c',name:'はるき家',color:'#ff9f1c',status:'go',place:'別所沼公園',note:'10分で着きます',lat:35.8580,lng:139.6372,at:n-3*6e4,until:n+90*6e4}];
+  backend={save:async d=>{rows=rows.filter(r=>r.id!=='me');rows.push({id:'me',...d});render()},remove:async()=>{rows=rows.filter(r=>r.id!=='me');render()}};
+  render();
+}
+if(FIREBASE_CONFIG)startFirebase().catch(()=>toast('接続できませんでした'));else startDemo();
+if(myPos)showMe(myPos);
+if(!me)openHello();
+setInterval(render,60000);addEventListener('resize',sheetH);render();
+</script>
+</body>
+</html>
